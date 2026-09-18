@@ -1,10 +1,5 @@
-## Lab (Revised): Interactive gRPC + Load-Balanced Calculation
+## DS Lab: Interactive gRPC + Load-Balanced Calculation
 
-### Key Design Change
-
-For the **load-balanced calculation** mode, a plain `ClusterIP` Service won't work — gRPC's long-lived HTTP/2 connection sticks to a single pod. The correct approach is a **headless Service** (`clusterIP: None`) combined with client-side `round_robin` using the `dns:///` resolver. This causes DNS to return all three pod IPs and gRPC to rotate across them.
-
----
 
 ### Step 1 — Updated Proto (supports both modes)
 
