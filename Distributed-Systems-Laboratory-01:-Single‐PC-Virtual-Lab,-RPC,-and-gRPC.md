@@ -1,4 +1,3 @@
-# Distributed Systems Laboratory 01: Single-PC Virtual Lab, RPC, and gRPC
 
 **Course:** Distributed Systems
 
