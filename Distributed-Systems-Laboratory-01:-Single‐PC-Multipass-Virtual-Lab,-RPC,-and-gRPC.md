@@ -461,14 +461,30 @@ multipass info ds-node02
 Inside node01:
 
 ```bash
-ip -br addr
-ip route
+multipass exec ds-node01 ip -br addr
+multipass exec ds-node02 ip -br addr
+
+multipass exec ds-node01 ip route
+multipass exec ds-node02 ip route
+
 ```
+
 
 Multipass provides a private network in which instances receive private IP addresses via DHCP and can communicate with other instances and the host. This is the network used for the distributed application traffic in this tutorial. ([Reference architecture](https://canonical.com/multipass/docs/latest/explanation/reference-architecture/))
 
 > **Do not assume a fixed subnet such as `192.168.56.0/24`.** That assumption belongs to the earlier VirtualBox design. The Multipass network is deliberately treated as an implementation detail.
 
+It will look like this:
+```bash
+@srv-test:~/ds-lab-multipass$ multipass exec ds-node01 -- ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.242.67.83/24 metric 100 fe80::5054:ff:fe94:1460/64
+
+@srv-test:~/ds-lab-multipass$ multipass exec ds-node01 -- ip route 
+default via 10.242.67.1 dev ens3 proto dhcp src 10.242.67.83 metric 100 
+10.242.67.0/24 dev ens3 proto kernel scope link src 10.242.67.83 metric 100 
+10.242.67.1 dev ens3 proto dhcp scope link src 10.242.67.83 metric 100 
+```
 ---
 
 ## 15. Build a current hostname map
@@ -487,6 +503,18 @@ or, when supported by the installed Multipass version:
 
 ```bash
 multipass info ds-node01 ds-node02
+
+Name:           ds-node01
+State:          Running
+Snapshots:      0
+IPv4:           10.242.67.83
+Release:        Ubuntu 24.04.5 LTS
+Image hash:     6a81c37564db (Ubuntu 24.04 LTS)
+CPU(s):         1
+Load:           0.00 0.01 0.00
+Disk usage:     2.5GiB out of 7.7GiB
+Memory usage:   334.4MiB out of 955.9MiB
+Mounts:         --
 ```
 
 Record the IPv4 values.
@@ -511,8 +539,16 @@ multipass exec ds-node01 -- ping -c 3 <NODE02_IP>
 For example:
 
 ```bash
-multipass exec ds-node01 -- ping -c 3 10.123.45.67
-```
+multipass exec ds-node01 -- ping -c 3 10.242.67.84
+PING 10.242.67.84 (10.242.67.84) 56(84) bytes of data.
+64 bytes from 10.242.67.84: icmp_seq=1 ttl=64 time=0.835 ms
+64 bytes from 10.242.67.84: icmp_seq=2 ttl=64 time=1.23 ms
+64 bytes from 10.242.67.84: icmp_seq=3 ttl=64 time=1.25 ms
+
+--- 10.242.67.84 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2044ms
+rtt min/avg/max/mdev = 0.835/1.104/1.251/0.190 ms
+``
 
 A successful response confirms basic IP connectivity.
 
