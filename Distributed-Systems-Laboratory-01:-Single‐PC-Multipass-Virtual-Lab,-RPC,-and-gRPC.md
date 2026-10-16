@@ -395,6 +395,15 @@ for node in ds-node01 ds-node02; do
   '
 done
 ```
+If the above command failed, can also consider to install the application by each node
+```bash
+  multipass exec ds-node01 -- bash -c '
+    sudo apt update &&
+    sudo DEBIAN_FRONTEND=noninteractive apt install -y \
+      openssh-server python3 python3-venv python3-pip \
+      curl wget git net-tools iproute2 dnsutils \
+      netcat-openbsd tcpdump traceroute jq'
+```
 
 For PowerShell, install the same packages using one `multipass exec` command per node.
 
@@ -413,7 +422,21 @@ The node names should be:
 
 ```text
 ds-node01
-ds-node02
+ Static hostname: ds-node01
+       Icon name: computer-vm
+         Chassis: vm 🖴
+      Machine ID: 7b13ab56d89431c0a62ca7d547b2781d
+         Boot ID: 43c2b53df0824993b8f530615071f0f0
+  Virtualization: kvm
+Operating System: Ubuntu 24.04.5 LTS               
+          Kernel: Linux 6.8.0-142-generic
+    Architecture: x86-64
+ Hardware Vendor: QEMU
+  Hardware Model: Standard PC _i440FX + PIIX, 1996_
+Firmware Version: 0.0.0
+   Firmware Date: Fri 2015-02-06
+    Firmware Age: 11y 8month 1w 1d                 
+Python 3.12.3
 ```
 
 The OS should report Ubuntu 24.04 LTS.
