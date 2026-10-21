@@ -26,7 +26,7 @@ sudo snap install multipass
 ```bash
 # Create three identical VMs
 for i in 1 2 3; do
-  multipass launch --name ds-node0$i --cpus 1 --mem 1G --disk 5G
+  multipass launch --name ds-node0$i --cpus 1 --memory 1G --disk 5G
 done
 ```
 
