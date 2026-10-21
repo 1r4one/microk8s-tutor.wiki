@@ -2,15 +2,17 @@
 
 The lab is built around a single Ubuntu PC that runs Multipass virtual machines (VMs). Each student will spin‑up a small cluster of VMs that represent separate nodes. All exercises are performed inside the VMs so the host system stays clean and the environment can be reset with a single command.
 
+If you have already VMs installed from previous lab experiment, you still can use it and follow the subsequent tutorial command. 
+
 ---
 
 ## 1. Initial Infrastructure – Multipass Cluster
 
 | VM name | CPU | RAM | Disk | Purpose |
 |--------|-----|-----|------|---------|
-| `node‑1` | 1 | 1 GB | 5 GB | Leader / client node |
-| `node‑2` | 1 | 1 GB | 5 GB | Worker node |
-| `node‑3` | 1 | 1 GB | 5 GB | Worker node |
+| `ds-node01` | 1 | 1 GB | 5 GB | Leader / client node |
+| `ds-node02` | 1 | 1 GB | 5 GB | Worker node |
+| `ds-node03` | 1 | 1 GB | 5 GB | Worker node |
 
 ### 1.1 Install Multipass (host)
 
@@ -24,7 +26,7 @@ sudo snap install multipass
 ```bash
 # Create three identical VMs
 for i in 1 2 3; do
-  multipass launch --name node-$i --cpus 1 --mem 1G --disk 5G
+  multipass launch --name ds-node0$i --cpus 1 --mem 1G --disk 5G
 done
 ```
 
@@ -33,8 +35,8 @@ done
 Multipass creates a private network (`multipass` bridge). Verify that each VM can ping the others:
 
 ```bash
-multipass exec node-1 -- ping -c 2 $(multipass info node-2 --format json | jq -r .info[0].ipv4[0])
-multipass exec node-1 -- ping -c 2 $(multipass info node-3 --format json | jq -r .info[0].ipv4[0])
+multipass exec ds-node01 -- ping -c 2 ds-node02 
+multipass exec ds-node01 -- ping -c 2 ds-node03
 ```
 
 *All nodes should respond – this is the foundation for RPC, gRPC, MPI, and the distributed storage experiments.*
@@ -43,9 +45,9 @@ multipass exec node-1 -- ping -c 2 $(multipass info node-3 --format json | jq -r
 
 ```bash
 # Install common tools on all VMs
-for vm in node-1 node-2 node-3; do
+for vm in ds-node01 ds-node02 ds-node03; do
   multipass exec $vm -- sudo apt update
-  multipass exec $vm -- sudo apt install -y build-essential git curl wget python3-pip
+  multipass exec $vm -- sudo DEBIAN_FRONTEND=noninteractive apt install -y build-essential git curl wget python3-pip
 done
 ```
 
@@ -56,20 +58,20 @@ done
 ### 2.1 Install Node.js & npm on `node‑1`
 
 ```bash
-multipass exec node-1 -- curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-multipass exec node-1 -- sudo apt install -y nodejs
+multipass exec ds-node01 -- curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+multipass exec ds-node01 -- sudo apt install -y nodejs npm 
 ```
 
 ### 2.2 Install Ganache CLI (global)
 
 ```bash
-multipass exec node-1 -- sudo npm install -g ganache-cli
+multipass exec ds-node01 -- sudo npm install -g ganache-cli
 ```
 
 ### 2.3 Start a deterministic local blockchain
 
 ```bash
-multipass exec node-1 -- bash -c "
+multipass exec ds-node01 -- bash -c "
   ganache-cli \
     --networkId 5777 \
     --deterministic \
@@ -79,12 +81,91 @@ multipass exec node-1 -- bash -c "
 "
 ```
 
+To verify the ganache-cli current installation status:
+
+```bash 
+multipass exec ds-node01 -- ganache-cli instances list
+```
+
+It should be something similar with the following output:
+```bash
+@srv-test:~/ds-lab-multipass$ multipass exec ds-node01 -- ganache-cli instances list
+Ganache CLI v6.12.2 (ganache-core: 2.13.2)
+
+Available Accounts
+==================
+(0) 0x5B71CC5266635318c1b179Bd705D1FA773e952A3 (100 ETH)
+(1) 0x4fdF27D094c40737368b8096e4d4baBdf8982F95 (100 ETH)
+(2) 0xd3eFFfFb002E350C2E04c12a67925148463298Fd (100 ETH)
+(3) 0xe9D285B660323Aa9926b4a199eA0920D246aa791 (100 ETH)
+(4) 0x82A6E92265B0f30682BDecD1D758a214Ebc1516f (100 ETH)
+(5) 0xcE2861AbB12B17e4E8B35943CBb43dF9DFC3e6aF (100 ETH)
+(6) 0xf30096AE705826Be6d2981C5301B162922242Bb2 (100 ETH)
+(7) 0xE09f3D8c5388774280035593962DD43067047770 (100 ETH)
+(8) 0x194AB98bC8c31dDfd88b184E79672A369251cfe0 (100 ETH)
+(9) 0xF939d5f72B9694567D263bc2A1783Db34a7FCe28 (100 ETH)
+
+Private Keys
+==================
+(0) 0x87e935bee514ccb83809888a26660555c2577c1105153f0f4f8a63313f6ce3ae
+(1) 0x03b0a4eef3359f487dd421cf8ffdbb019cf56c0bc3dfb3cef67974525ef1c6d2
+(2) 0x2df83a917adf14283ad10f089dc837d0dfd2207cf0ba0090d3ab1bc205560977
+(3) 0x8fb76420c86c491a5626fb7dd2ca10fef1056580f2ded863a86c19d6c5f6beff
+(4) 0x8c9ca820f881069886432fe5ec931a8cdeb363e958adf17d02346050aa1ac445
+(5) 0xd34250184527f180e7191eb1dfe044ef7b68930466496a20d1c35759f9f4fe9c
+(6) 0x2b3f10ca1e059fb2e74b157ca136bc3c6f4fcc2c6a2aecfb69dc2b685d1f404b
+(7) 0xa19377bd64dc71c592dd069cb5128be7352bcdbaf06bebe174c4565f51defb7b
+(8) 0xf30fe74f26064f4f36401b7fa5c70f7d2131b499eff41b33d1879c68f1a36c08
+(9) 0xd4e6ee217fe761cfed3ec147fc3dca548d543bab058418c8204d6bf5dfad2fc8
+
+HD Wallet
+==================
+Mnemonic:      breeze clip unhappy nerve evil argue erase helmet dragon inch quarter trash
+Base HD Path:  m/44'/60'/0'/0/{account_index}
+
+Gas Price
+==================
+20000000000
+
+Gas Limit
+==================
+6721975
+
+Call Gas Limit
+==================
+9007199254740991
+
+Listening on 127.0.0.1:8545
+```
+The above result is ensure that you ganache-cli running without any issue.
+Press Ctrl + C to intterupt.
+
+You can also verify your running ganache-cli by opening a new terminal tab, leave the previous tab running, and execute the following command:
+```bash
+multipass exec ds-node01 -- curl -s -X POST http://localhost:8545 \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'  
+```
+
+It will returned with something similar to this:
+```bash
+{"id":1,"jsonrpc":"2.0","result":"0x0"}
+```
+
+Or 
+```bash
+multipass exec ds-node01 -- netstat -tanp | grep 8545
+(Not all processes could be identified, non-owned process info
+ will not be shown, you would have to be root to see it all.)
+tcp        0      0 127.0.0.1:8545          0.0.0.0:*               LISTEN      20644/node 
+```
+
 *Deterministic mode gives the same 10 funded accounts each time, making the private keys easy to copy.*
 
 ### 2.4 Open the RPC port to the host (so Metamask can reach it)
 
 ```bash
-multipass exec node-1 -- sudo iptables -I INPUT -p tcp --dport 8545 -j ACCEPT
+multipass exec ds-node01 -- sudo iptables -I INPUT -p tcp --dport 8545 -j ACCEPT
 ```
 
 Now the RPC endpoint is reachable at:
@@ -97,15 +178,16 @@ http://<node‑1‑IP>:8545
 
 ```bash
 # inside node‑1
-multipass exec node-1 -- sudo npm install -g solc
-multipass exec node-1 -- sudo npm install -g truffle
+multipass exec ds-node01 -- sudo npm install -g solc
+multipass exec ds-node01 -- sudo npm install -g truffle
 ```
 
 ### 2.6 Create the smart‑contract source file
 
 ```bash
-multipass exec node-1 -- bash -c "
+multipass exec ds-node01 -- bash -c "
 cat > SimplePayment.sol <<'EOF'
+// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.0;
 
 contract SimplePayment {
@@ -139,13 +221,13 @@ EOF
 ### 2.7 Compile the contract
 
 ```bash
-multipass exec node-1 -- solc --optimize --bin --abi SimplePayment.sol -o build
+multipass exec ds-node01 -- solcjs --optimize --bin --abi SimplePayment.sol -o build
 ```
 
 This creates two files in `build/`:
 
-* `SimplePayment.bin` – bytecode  
-* `SimplePayment.abi` – ABI (Application Binary Interface)
+* `SimplePayment_sol_SimplePayment.bin` – bytecode  
+* `SimplePayment_sol_SimplePayment.abi` – ABI (Application Binary Interface)
 
 ### 2.8 Deploy the contract from the host (using **Truffle** – fastest for beginners)
 
@@ -162,8 +244,8 @@ npx truffle init
 
 ```bash
 # From the host, pull the compiled files out of the VM
-multipass exec node-1 -- cat /home/ubuntu/build/SimplePayment.abi > contracts/SimplePayment.abi
-multipass exec node-1 -- cat /home/ubuntu/build/SimplePayment.bin > contracts/SimplePayment.bin
+multipass exec ds-node01 -- cat /home/ubuntu/build/SimplePayment.abi > contracts/SimplePayment.abi
+multipass exec ds-node01 -- cat /home/ubuntu/build/SimplePayment.bin > contracts/SimplePayment.bin
 ```
 
 3. **Create a migration script** (`migrations/2_deploy_simplepayment.js`):
@@ -276,7 +358,7 @@ You have now **written**, **compiled**, **deployed**, and **interacted** with a 
 ### 3.1 Install IPFS on each node
 
 ```bash
-for vm in node-1 node-2 node-3; do
+for vm in ds-node01 ds-node02 ds-node03; do
   multipass exec $vm -- curl -LO https://dist.ipfs.tech/kubo/v0.27.0/kubo_v0.27.0_linux-amd64.tar.gz
   multipass exec $vm -- tar -xzf kubo_v0.27.0_linux-amd64.tar.gz
   multipass exec $vm -- sudo mv kubo/ipfs /usr/local/bin/
@@ -290,15 +372,15 @@ Pick `node-1` as the bootstrap peer.
 
 ```bash
 # Get node‑1’s PeerID and multiaddr
-multipass exec node-1 -- ipfs id -f "<id>\n<addresses>"
+multipass exec ds-node01 -- ipfs id -f "<id>\n<addresses>"
 ```
 
-Copy the output (e.g., `QmABC... /ip4/<node‑1‑IP>/tcp/4001/p2p/QmABC...`).
+Copy the output (e.g., `QmABC... /ip4/<ds-node01‑IP>/tcp/4001/p2p/QmABC...`).
 
-On `node‑2` and `node‑3`:
+On `ds-node02` and `ds-node03`:
 
 ```bash
-multipass exec $vm -- ipfs bootstrap add <node‑1‑multiaddr>
+multipass exec $vm -- ipfs bootstrap add <ds-node01‑multiaddr>
 ```
 
 Start the daemon on every node:
@@ -307,11 +389,11 @@ Start the daemon on every node:
 multipass exec $vm -- ipfs daemon &
 ```
 
-### 3.3 Upload a file from node‑2
+### 3.3 Upload a file from ds-node02
 
 ```bash
-multipass exec node-2 -- echo "Distributed Systems Lab – IPFS test" > lab.txt
-multipass exec node-2 -- ipfs add lab.txt
+multipass exec ds-node02 -- echo "Distributed Systems Lab – IPFS test" > lab.txt
+multipass exec ds-node03 -- ipfs add lab.txt
 ```
 
 The command returns a CID (e.g., `QmXYZ...`).  
@@ -319,7 +401,7 @@ The command returns a CID (e.g., `QmXYZ...`).
 ### 3.4 Retrieve the file from node‑3
 
 ```bash
-multipass exec node-3 -- ipfs cat QmXYZ...
+multipass exec ds-node03 -- ipfs cat QmXYZ...
 ```
 
 The output should match the original text, demonstrating that the file propagated across the private swarm without a central server.
@@ -333,7 +415,7 @@ The output should match the original text, demonstrating that the file propagate
 ## 4. Clean‑up / Reset
 
 ```bash
-multipass delete --purge node-1 node-2 node-3
+multipass delete --purge ds-node01 ds-node02 ds-node03
 ```
 
 Re‑run the **Initial Infrastructure** section to start a fresh lab for the next class.
