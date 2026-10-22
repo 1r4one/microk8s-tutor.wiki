@@ -955,3 +955,174 @@ These commands remove the VM. Students should commit project files to their cour
 - Solidity, **Using the Compiler**: https://docs.solidity.org/en/latest/using-the-compiler.html
 - IPFS Docs, **Install IPFS Kubo**: https://docs.ipfs.tech/install/command-line/
 - IPFS Docs, **Basic CLI operations with Kubo**: https://docs.ipfs.tech/how-to/kubo-basic-cli/
+
+---
+
+## Appendix A — Bridge extension: register an off-chain file proof
+
+Use this extension with the subsequent SeaweedFS distributed-storage lab. It does not replace `LabRegistry`; it introduces a second contract designed specifically for shared files.
+
+### A.1 Design
+
+- **SeaweedFS** stores the file bytes under a logical path such as `/lab/shared/course-note.txt`.
+- **`StorageRegistry`** stores the file label, logical storage path, SHA-256 digest, timestamp, and registering account on the local Anvil chain.
+- A client downloads the file through the SeaweedFS filer HTTP endpoint and recomputes SHA-256. The local digest must equal the on-chain digest.
+
+The contract does not fetch the file, authenticate SeaweedFS, or guarantee file availability. It records a digest supplied by the registering client. The client-side comparison is what detects content that no longer matches the registered digest. The SeaweedFS endpoint is configured off-chain because Multipass VM IP addresses may change; the on-chain path is meaningful together with the course cluster endpoint.
+
+### A.2 Create the bridge contract
+
+Run inside `ds-lab`:
+
+```bash
+cd ~/ds-labs/blockchain-lab
+cat > src/StorageRegistry.sol <<'EOF'
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+contract StorageRegistry {
+    struct SharedFile {
+        string label;
+        string storagePath;
+        bytes32 sha256Digest;
+        uint256 registeredAt;
+        address registeredBy;
+    }
+
+    uint256 public fileCount;
+    mapping(uint256 => SharedFile) private files;
+
+    event FileRegistered(
+        uint256 indexed id,
+        string label,
+        string storagePath,
+        bytes32 sha256Digest,
+        address indexed registeredBy,
+        uint256 registeredAt
+    );
+
+    function registerFile(
+        string calldata label,
+        string calldata storagePath,
+        bytes32 sha256Digest
+    ) external {
+        require(bytes(label).length > 0, "label required");
+        require(bytes(storagePath).length > 0, "storage path required");
+        require(sha256Digest != bytes32(0), "SHA-256 digest required");
+
+        uint256 id = ++fileCount;
+        files[id] = SharedFile({
+            label: label,
+            storagePath: storagePath,
+            sha256Digest: sha256Digest,
+            registeredAt: block.timestamp,
+            registeredBy: msg.sender
+        });
+
+        emit FileRegistered(
+            id, label, storagePath, sha256Digest, msg.sender, block.timestamp
+        );
+    }
+
+    function getFile(
+        uint256 id
+    ) external view returns (
+        string memory label,
+        string memory storagePath,
+        bytes32 sha256Digest,
+        uint256 registeredAt,
+        address registeredBy
+    ) {
+        require(id > 0 && id <= fileCount, "file record does not exist");
+        SharedFile storage file = files[id];
+        return (
+            file.label,
+            file.storagePath,
+            file.sha256Digest,
+            file.registeredAt,
+            file.registeredBy
+        );
+    }
+
+    function getContentHash(uint256 id) external view returns (bytes32) {
+        require(id > 0 && id <= fileCount, "file record does not exist");
+        return files[id].sha256Digest;
+    }
+}
+EOF
+```
+
+### A.3 Compile and test
+
+```bash
+forge build
+```
+
+Create a small test so the bridge contract is checked before it is deployed:
+
+```bash
+cat > test/StorageRegistry.t.sol <<'EOF'
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+import {StorageRegistry} from "../src/StorageRegistry.sol";
+
+contract StorageRegistryTest {
+    function testRegisterFileAndReadDigest() public {
+        StorageRegistry registry = new StorageRegistry();
+        bytes32 expectedDigest = sha256(bytes("distributed systems lab"));
+
+        registry.registerFile(
+            "week-3-note",
+            "/lab/shared/week-3-note.txt",
+            expectedDigest
+        );
+
+        require(registry.fileCount() == 1, "file count should be one");
+        require(
+            registry.getContentHash(1) == expectedDigest,
+            "SHA-256 digest mismatch"
+        );
+
+        (
+            string memory label,
+            string memory storagePath,
+            bytes32 digest,
+            uint256 registeredAt,
+            address registeredBy
+        ) = registry.getFile(1);
+
+        require(
+            keccak256(bytes(label)) == keccak256(bytes("week-3-note")),
+            "label mismatch"
+        );
+        require(
+            keccak256(bytes(storagePath)) ==
+                keccak256(bytes("/lab/shared/week-3-note.txt")),
+            "path mismatch"
+        );
+        require(digest == expectedDigest, "full record digest mismatch");
+        require(registeredAt > 0, "timestamp should be set");
+        require(registeredBy == address(this), "submitter mismatch");
+    }
+}
+EOF
+forge test -vv
+```
+
+Expected result: both the original `LabRegistry` test and the new `StorageRegistry` test pass. `forge build` compiles the new Solidity source; `forge test -vv` runs the tests in Foundry's isolated test environment.
+
+### A.4 Connect this contract to the SeaweedFS lab
+
+When the storage cluster is running and the file has been uploaded, the storage tutorial will ask you to:
+
+1. Transfer `~/seaweedfs-lab.env` from the host to `ds-lab`, so `FILER_URL` points to the current SeaweedFS filer IP.
+2. Download a stored file from SeaweedFS and calculate its hash with `sha256sum`.
+3. Deploy `StorageRegistry` to the local Anvil chain using `forge create`.
+4. Submit the file path and digest with `cast send registerFile(...)`.
+5. Read the digest back with `cast call getContentHash(...)` and compare it with the downloaded file's hash.
+6. Optionally overwrite the stored file with modified bytes and demonstrate that the digest no longer matches; restore the original file afterwards.
+
+If Anvil is restarted, its in-memory chain state and deployed contract addresses are lost. Start Anvil again, redeploy `StorageRegistry`, and register the file again. Never use Anvil's default private keys with public networks or real funds.
+
+## Go to [next Lab 6: Distributed Storage with SeaweedFS](https://) 
