@@ -200,7 +200,7 @@ After finish downloading the Foundry source, continue to open with available edi
 pico ~/.bashrc
 export PATH="$PATH:/home/ubuntu/.foundry/bin" <--insert this line to the final line at the .bashrc file
 ```
-Save your edited .bashrc file and continue with following command:
+Save your edited `.bashrc` file and continue with following command:
 ```bash
 source ~/.bashrc
 foundryup
