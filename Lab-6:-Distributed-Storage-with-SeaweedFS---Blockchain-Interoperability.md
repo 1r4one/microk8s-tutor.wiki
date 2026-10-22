@@ -81,6 +81,8 @@ For the smart-contract source and Foundry test, see **Appendix A — Bridge exte
 
 ## 3. Prerequisites
 
+Previous [Blockchain Lab experiment](https://github.com/1r4one/microk8s-tutor/wiki/Lab-5:-Distributed-Systems-Blockchain-CLI-and-IPFS).
+
 On the physical host:
 
 - Multipass installed and working.
