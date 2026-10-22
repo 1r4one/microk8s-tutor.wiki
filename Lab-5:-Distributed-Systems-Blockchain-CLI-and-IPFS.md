@@ -1125,4 +1125,4 @@ When the storage cluster is running and the file has been uploaded, the storage 
 
 If Anvil is restarted, its in-memory chain state and deployed contract addresses are lost. Start Anvil again, redeploy `StorageRegistry`, and register the file again. Never use Anvil's default private keys with public networks or real funds.
 
-## Go to [next Lab 6: Distributed Storage with SeaweedFS](https://) 
+## Go to [next Lab 6: Distributed Storage with SeaweedFS Blockchain Interoperability](https://github.com/1r4one/microk8s-tutor/wiki/Lab-6:-Distributed-Storage-with-SeaweedFS---Blockchain-Interoperability) 
