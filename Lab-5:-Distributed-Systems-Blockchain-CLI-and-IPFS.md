@@ -826,11 +826,22 @@ Official references:
 
 ### Step 15.1 — Install Kubo
 
-Follow the current official Linux instructions to download the Kubo binary, extract it, and install the `ipfs` executable. Verify:
+Follow the current official Linux instructions to download the Kubo binary, extract it, and install the `ipfs` executable. Do the following instruction to each VM node:
+
+```bash
+wget https://github.com/ipfs/kubo/releases/download/v0.43.1/kubo_v0.43.1_linux-amd64.tar.gz
+tar -zxvf kubo_v0.43.1_linux-amd64.tar.gz
+cd kubo
+sudo bash install.sh
+> Moved ./ipfs to /usr/local/bin
+```
+
+Verify:
 
 ```bash
 ipfs --version
 ```
+
 
 ### Step 15.2 — Initialize the node
 
