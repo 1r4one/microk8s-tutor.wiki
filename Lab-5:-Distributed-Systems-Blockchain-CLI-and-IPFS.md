@@ -191,7 +191,17 @@ Official references:
 Run inside the Ubuntu VM:
 
 ```bash
+multipass shell ds-lab
 curl -L https://foundry.paradigm.xyz | bash
+```
+
+After finish downloading the Foundry source, continue to open with available editor, such as `pico` or `vi` and insert the following line to the `.bashrc` file:
+```bash
+pico ~/.bashrc
+export PATH="$PATH:/home/ubuntu/.foundry/bin" <--insert this line to the final line at the .bashrc file
+```
+Save your edited .bashrc file and continue with following command:
+```bash
 source ~/.bashrc
 foundryup
 ```
@@ -370,6 +380,11 @@ The output directory should contain an artifact for `LabRegistry`, typically at:
 
 ```text
 out/LabRegistry.sol/LabRegistry.json
+
+or 
+
+out/build-info/aa77c801e1761a6b.json
+out/LabRegistry.sol/LabRegistry.json
 ```
 
 The artifact contains metadata including the contract ABI and compiled bytecode. The two concepts are different:
@@ -442,6 +457,19 @@ forge test -vv
 ```
 
 Expected result: Foundry discovers and passes `testAddAndReadRecord`.
+
+```text
+[⠊] Compiling...
+[⠢] Compiling 2 files with Solc 0.8.24
+[⠰] Solc 0.8.24 finished in 181.32ms
+Compiler run successful!
+
+Ran 1 test for test/LabRegistry.t.sol:LabRegistryTest
+[PASS] testAddAndReadRecord() (gas: 162032)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 634.08µs (437.75µs CPU time)
+
+Ran 1 test suite in 14.03ms (634.08µs CPU time): 1 tests passed, 0 failed, 0 skipped (1 total tests)
+```
 
 **Discussion:** The test deploys a fresh instance of `LabRegistry` in the test environment. It is separate from the Anvil chain that students will start in the next section.
 
@@ -520,10 +548,25 @@ forge create src/LabRegistry.sol:LabRegistry \
 
 The `--broadcast` flag sends the deployment transaction to Anvil; without it, `forge create` performs a dry run. The command should print the deployer address, a **Deployed to** contract address, and a transaction hash.
 
+If it successfully created, it will returned with similar output:
+```text
+  --rpc-url "$RPC_URL" \
+  --private-key "$ANVIL_PRIVATE_KEY" \
+  --broadcast
+[⠊] Compiling...
+[⠢] Compiling 1 files with Solc 0.8.24
+[⠆] Solc 0.8.24 finished in 111.19ms
+Compiler run successful!
+Deployer: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+Deployed to: 0x5FbDB2315678afecb367f032d93F642f64180aa3
+Transaction hash: 0x90afcf3fb9e2ea64fad6475462ae47de3841ca5624db1122b21fedf1f922abac
+```
+
 Copy the deployed address and set it in the shell. Replace the placeholder below:
 
 ```bash
 export CONTRACT_ADDRESS='PASTE_THE_DEPLOYED_CONTRACT_ADDRESS_HERE'
+export CONTRACT_ADDRESS='0x5FbDB2315678afecb367f032d93F642f64180aa3'
 ```
 
 Confirm the value:
@@ -569,7 +612,26 @@ cast send "$CONTRACT_ADDRESS" \
   --private-key "$ANVIL_PRIVATE_KEY"
 ```
 
-This is a state-changing transaction. The command should return transaction details, including a transaction hash.
+This is a state-changing transaction. The command should return transaction details, including a transaction hash, similar to this:
+
+```text
+blockNumber          2
+contractAddress      
+cumulativeGasUsed    138568
+effectiveGasPrice    878890418
+from                 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+gasUsed              138568
+logs                 [{"address":"0x5fbdb2315678afecb367f032d93f642f64180aa3","topics":["0xf755fae179d056de2b417fd1fbe466ef179902cda18bbfaf44f5c35767017b76","0x0000000000000000000000000000000000000000000000000000000000000001","0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266"],"data":"0x000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000006ad9715b00000000000000000000000000000000000000000000000000000000000000067765656b2d310000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c64656d6f2d6369642d3030310000000000000000000000000000000000000000","blockHash":"0x1751f5eca170d84d83df8eeefd0dfa51795d54f76761421fbadf4f97f57018c4","blockNumber":"0x2","blockTimestamp":"0x6ad9715b","transactionHash":"0x98556d9ddf3d7a970b766ef96ea02bb030149c05ed8fa3d69e5ad6ceee1c722b","transactionIndex":"0x0","logIndex":"0x0","removed":false}]
+logsBloom            0x00000000000000000000000000800000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000040000000000000000000000000040000000000000000100000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000040000000200000000000000000000000002000000000000000000040000000000000000000000000000000000000000000000000000000000000000000
+root                 
+status               1 (success)
+transactionHash      0x98556d9ddf3d7a970b766ef96ea02bb030149c05ed8fa3d69e5ad6ceee1c722b
+transactionIndex     0
+type                 2
+blobGasPrice         
+blobGasUsed          
+to                   0x5FbDB2315678afecb367f032d93F642f64180aa3
+```
 
 ### Step 11.3 — Read the count again
 
